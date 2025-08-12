@@ -1,0 +1,76 @@
+﻿<!DOCTYPE html>
+<html lang="mk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Записник од мерење</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        label { display: block; margin-top: 10px; font-weight: bold; }
+        input, textarea { width: 100%; padding: 8px; margin-top: 5px; }
+        #map { height: 300px; margin-top: 10px; }
+        button { margin-top: 10px; padding: 10px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <h2>Записник од мерење</h2>
+
+    <label>Датум:</label>
+    <input type="date" id="date">
+
+    <label>Име:</label>
+    <input type="text" id="name" placeholder="Внеси име">
+
+    <label>Опис:</label>
+    <textarea id="description" placeholder="Внеси опис"></textarea>
+
+    <label>Координати:</label>
+    <input type="text" id="coords" readonly>
+
+    <div id="map"></div>
+
+    <button onclick="getLocation()">🔄 Рефреш локација</button>
+    <button onclick="window.print()">🖨 Печати</button>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+        document.getElementById('date').value = new Date().toISOString().split('T')[0];
+
+        let map = L.map('map').setView([41.9981, 21.4254], 13); // Скопје default
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        let marker = L.marker([41.9981, 21.4254]).addTo(map);
+
+        function updateMap(lat, lon) {
+            map.setView([lat, lon], 15);
+            marker.setLatLng([lat, lon]);
+            document.getElementById('coords').value = lat.toFixed(6) + ", " + lon.toFixed(6);
+        }
+
+        function getLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    pos => updateMap(pos.coords.latitude, pos.coords.longitude),
+                    err => {
+                        console.warn("GPS недостапен, користиме IP локација.");
+                        fetch('https://ipapi.co/json/')
+                            .then(res => res.json())
+                            .then(data => updateMap(data.latitude, data.longitude))
+                            .catch(() => alert("Не можам да добијам локација"));
+                    }
+                );
+            } else {
+                alert("Геолокација не е поддржана.");
+            }
+        }
+
+        getLocation();
+    </script>
+
+</body>
+</html>
